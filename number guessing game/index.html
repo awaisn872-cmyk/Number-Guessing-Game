@@ -1,0 +1,195 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Number Guessing Game</title>
+<style>
+    body {
+        font-family: Arial, sans-serif;
+        background: linear-gradient(135deg, #a1c4fd, #c2e9fb);
+        height: 100vh;
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        overflow: hidden;
+    }
+    .game-box {
+        background: #fff;
+        padding: 30px;
+        width: 350px;
+        border-radius: 15px;
+        text-align: center;
+        box-shadow: 0 15px 30px rgba(0,0,0,0.2);
+        position: relative;
+        z-index: 1;
+    }
+    h1 { color: #333; }
+    select, input {
+        width: 80%;
+        padding: 10px;
+        margin: 10px 0;
+        border-radius: 8px;
+        border: 1px solid #ccc;
+        font-size: 16px;
+    }
+    button {
+        padding: 10px 20px;
+        border: none;
+        border-radius: 8px;
+        background: #ff758c;
+        color: white;
+        font-size: 16px;
+        cursor: pointer;
+        margin-top: 5px;
+    }
+    button:hover { background: #ff5a78; }
+    .message { margin-top: 15px; font-weight: bold; }
+    .info { margin-top: 10px; color: #555; }
+    .restart { background: #48bb78; }
+    /* Confetti Styles */
+    .confetti {
+        position: fixed;
+        width: 10px;
+        height: 10px;
+        background-color: red;
+        top: -10px;
+        pointer-events: none;
+        animation: fall 3s linear forwards;
+        z-index: 0;
+    }
+    @keyframes fall {
+        to {
+            transform: translateY(100vh) rotate(360deg);
+            opacity: 0;
+        }
+    }
+</style>
+</head>
+<body>
+
+<div class="game-box">
+    <h1>Guess the Number 🎯</h1>
+
+    <select id="difficulty">
+        <option value="easy">Easy (1-50, 30s)</option>
+        <option value="medium" selected>Medium (1-100, 60s)</option>
+        <option value="hard">Hard (1-200, 90s)</option>
+    </select>
+    <br>
+    <input type="number" id="guessInput" placeholder="Enter your guess" autofocus>
+    <br>
+    <button onclick="checkGuess()">Guess</button>
+
+    <div class="message" id="message"></div>
+    <div class="info" id="attempts"></div>
+    <div class="info" id="timer"></div>
+
+    <button class="restart" onclick="restartGame()">Restart 🔄</button>
+</div>
+
+<!-- Sound Effects -->
+<audio id="correctSound">
+    <source src="https://assets.mixkit.co/sfx/preview/mixkit-arcade-game-jump-coin-216.wav" type="audio/wav">
+</audio>
+<audio id="wrongSound">
+    <source src="https://assets.mixkit.co/sfx/preview/mixkit-player-losing-or-failing-2042.wav" type="audio/wav">
+</audio>
+
+<script>
+let randomNumber, attempts, maxNumber, timeLeft, timerInterval;
+
+// Start the game
+function startGame() {
+    const difficulty = document.getElementById("difficulty").value;
+    attempts = 0;
+
+    if (difficulty === "easy") { maxNumber = 50; timeLeft = 30; }
+    else if (difficulty === "medium") { maxNumber = 100; timeLeft = 60; }
+    else { maxNumber = 200; timeLeft = 90; }
+
+    randomNumber = Math.floor(Math.random() * maxNumber) + 1;
+    document.getElementById("message").innerHTML = "";
+    document.getElementById("attempts").innerHTML = "Attempts: 0";
+    document.getElementById("timer").innerHTML = "Time left: " + timeLeft + "s";
+    document.getElementById("guessInput").value = "";
+    document.getElementById("guessInput").focus(); // focus on input
+
+    clearInterval(timerInterval);
+    timerInterval = setInterval(() => {
+        timeLeft--;
+        document.getElementById("timer").innerHTML = "Time left: " + timeLeft + "s";
+        if (timeLeft <= 0) {
+            clearInterval(timerInterval);
+            document.getElementById("message").innerHTML = "⏰ Time's up! Number was " + randomNumber;
+            document.getElementById("message").style.color = "red";
+        }
+    }, 1000);
+}
+
+// Check the user's guess
+function checkGuess() {
+    let userGuess = document.getElementById("guessInput").value;
+    let message = document.getElementById("message");
+
+    if (timeLeft <= 0) return;
+
+    if (userGuess === "") {
+        message.innerHTML = "❗ Please enter a number";
+        message.style.color = "red";
+        return;
+    }
+
+    attempts++;
+
+    if (userGuess == randomNumber) {
+        message.innerHTML = "🎉 Correct! You guessed it!";
+        message.style.color = "green";
+        clearInterval(timerInterval);
+        document.getElementById("correctSound").play();
+        launchConfetti();
+    } 
+    else if (userGuess > randomNumber) {
+        message.innerHTML = "📈 Too High!";
+        message.style.color = "orange";
+        document.getElementById("wrongSound").play();
+    } 
+    else {
+        message.innerHTML = "📉 Too Low!";
+        message.style.color = "blue";
+        document.getElementById("wrongSound").play();
+    }
+
+    document.getElementById("attempts").innerHTML = "Attempts: " + attempts;
+}
+
+// Restart the game
+function restartGame() {
+    startGame();
+}
+
+// Confetti animation
+function launchConfetti() {
+    for (let i = 0; i < 100; i++) {
+        let confetti = document.createElement("div");
+        confetti.classList.add("confetti");
+        confetti.style.left = Math.random() * window.innerWidth + "px";
+        confetti.style.backgroundColor = `hsl(${Math.random()*360}, 100%, 50%)`;
+        confetti.style.width = Math.random() * 10 + 5 + "px";
+        confetti.style.height = confetti.style.width;
+        document.body.appendChild(confetti);
+
+        setTimeout(() => { confetti.remove(); }, 3000);
+    }
+}
+
+// Allow Enter key to submit guess
+document.getElementById("guessInput").addEventListener("keyup", function(event) {
+    if (event.key === "Enter") { checkGuess(); }
+});
+
+// Start the game automatically when page loads
+window.onload = startGame;
+</script>
+
+</body>
+</html>
